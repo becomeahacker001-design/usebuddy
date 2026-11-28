@@ -1,0 +1,390 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection check path for startup SDK verification
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // =========================================================
+    // Global Hardened Primitives
+    // =========================================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'Cameras & Audio',
+        'Laptops & Electronics',
+        'Furniture & Beds',
+        'Tools & Equipment',
+        'Teachers & Tutors',
+        'Home & Lifestyle'
+      ];
+    }
+
+    function isValidCondition(cond) {
+      return cond in ['Like New', 'Well Maintained', 'Industrial Grade', 'Verified Instructor'];
+    }
+
+    function isValidEmiBank(bank) {
+      return bank in [
+        'HDFC Bank',
+        'ICICI Bank',
+        'SBI Card',
+        'Axis Bank',
+        'Bajaj Finserv EMI Card'
+      ];
+    }
+
+    // =========================================================
+    // Entity Validation Blueprints
+    // =========================================================
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'city', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!('city' in data) || (data.city is string && data.city.size() <= 80))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidListing(data, listingId) {
+      return data.keys().hasAll([
+          'id', 'title', 'brand', 'category', 'description', 'specs',
+          'condition', 'city', 'originalPrice', 'dailyRate', 'rateUnit', 'imageKey',
+          'ownerId', 'ownerName', 'availability', 'isSample', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'brand', 'category', 'description', 'specs',
+          'condition', 'city', 'originalPrice', 'dailyRate', 'rateUnit', 'imageKey',
+          'ownerId', 'ownerName', 'availability', 'isSample', 'isActive', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == listingId
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 110
+        && data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60
+        && isValidCategory(data.category)
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 600
+        && data.specs is string && data.specs.size() >= 1 && data.specs.size() <= 160
+        && isValidCondition(data.condition)
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && (data.originalPrice is int || data.originalPrice is float)
+        && data.originalPrice >= 200 && data.originalPrice <= 5000000
+        && (data.dailyRate is int || data.dailyRate is float)
+        && (
+          data.category == 'Teachers & Tutors'
+            ? (data.dailyRate >= 200 && data.dailyRate <= 50000)
+            : (data.originalPrice >= 500 && data.dailyRate >= data.originalPrice * 0.10 && data.dailyRate <= data.originalPrice * 0.15)
+        )
+        && data.rateUnit in ['day', 'session']
+        && data.imageKey is string && data.imageKey.size() >= 1 && data.imageKey.size() <= 200
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80
+        && data.availability in ['available', 'rented']
+        && data.isSample is bool
+        && data.isActive == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidListingContact(data, listingId) {
+      return data.keys().hasAll(['listingId', 'ownerId', 'ownerPhone', 'fullAddress', 'updatedAt'])
+        && data.keys().hasOnly(['listingId', 'ownerId', 'ownerPhone', 'fullAddress', 'updatedAt'])
+        && isValidId(data.listingId)
+        && data.listingId == listingId
+        && isValidId(data.ownerId)
+        && data.ownerPhone is string && data.ownerPhone.size() >= 8 && data.ownerPhone.size() <= 25
+        && data.fullAddress is string && data.fullAddress.size() >= 8 && data.fullAddress.size() <= 260
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRental(data, rentalId) {
+      return data.keys().hasAll([
+          'id', 'listingId', 'itemTitle', 'itemCategory', 'itemImageKey',
+          'ownerId', 'ownerName', 'ownerPhone', 'city', 'fullAddress',
+          'renterId', 'renterName', 'days', 'dailyRate', 'rateUnit',
+          'totalAmount', 'commissionAmount', 'ownerPayoutAmount',
+          'paymentMode', 'status', 'escrowStatus', 'startDate', 'endDate',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'listingId', 'itemTitle', 'itemCategory', 'itemImageKey',
+          'ownerId', 'ownerName', 'ownerPhone', 'city', 'fullAddress',
+          'renterId', 'renterName', 'days', 'dailyRate', 'rateUnit',
+          'totalAmount', 'commissionAmount', 'ownerPayoutAmount',
+          'paymentMode', 'paymentMethod', 'emiBank', 'emiTenureMonths',
+          'emiMonthlyAmount', 'emiTotalInterest', 'emiTotalPayable',
+          'status', 'escrowStatus', 'startDate', 'endDate',
+          'createdAt', 'updatedAt', 'returnedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == rentalId
+        && isValidId(data.listingId)
+        && data.itemTitle is string && data.itemTitle.size() >= 3 && data.itemTitle.size() <= 110
+        && isValidCategory(data.itemCategory)
+        && data.itemImageKey is string && data.itemImageKey.size() >= 1 && data.itemImageKey.size() <= 200
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80
+        && data.ownerPhone is string && data.ownerPhone.size() >= 8 && data.ownerPhone.size() <= 25
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 80
+        && data.fullAddress is string && data.fullAddress.size() >= 8 && data.fullAddress.size() <= 260
+        && isValidId(data.renterId)
+        && data.renterName is string && data.renterName.size() >= 1 && data.renterName.size() <= 80
+        && (data.days is int) && data.days >= 1 && data.days <= 90
+        && (data.dailyRate is int || data.dailyRate is float) && data.dailyRate >= 50
+        && data.rateUnit in ['day', 'session']
+        && (data.totalAmount is int || data.totalAmount is float) && data.totalAmount == data.dailyRate * data.days
+        && (data.commissionAmount is int || data.commissionAmount is float)
+        && data.commissionAmount >= data.totalAmount * 0.10 - 1
+        && data.commissionAmount <= data.totalAmount * 0.10 + 1
+        && (data.ownerPayoutAmount is int || data.ownerPayoutAmount is float) && data.ownerPayoutAmount >= 0
+        && data.commissionAmount + data.ownerPayoutAmount == data.totalAmount
+        && data.paymentMode == 'SIMULATED_ESCROW'
+        && (!('paymentMethod' in data) || data.paymentMethod in ['FULL_UPFRONT', 'EASY_EMI'])
+        && (!('emiBank' in data) || (data.emiBank is string && data.emiBank.size() >= 2 && data.emiBank.size() <= 50 && isValidEmiBank(data.emiBank)))
+        && (!('emiTenureMonths' in data) || ((data.emiTenureMonths is int) && data.emiTenureMonths in [3, 6, 9, 12]))
+        && (!('emiMonthlyAmount' in data) || ((data.emiMonthlyAmount is int || data.emiMonthlyAmount is float) && data.emiMonthlyAmount >= 1 && data.emiMonthlyAmount <= 5000000))
+        && (!('emiTotalInterest' in data) || ((data.emiTotalInterest is int || data.emiTotalInterest is float) && data.emiTotalInterest >= 0 && data.emiTotalInterest <= 5000000))
+        && (!('emiTotalPayable' in data) || ((data.emiTotalPayable is int || data.emiTotalPayable is float) && data.emiTotalPayable >= data.totalAmount && data.emiTotalPayable <= 10000000))
+        && (
+          !('paymentMethod' in data) || data.paymentMethod != 'EASY_EMI' || (
+            (data.days >= 7 || data.totalAmount >= 3000)
+            && 'emiBank' in data
+            && 'emiTenureMonths' in data
+            && 'emiMonthlyAmount' in data
+            && 'emiTotalInterest' in data
+            && 'emiTotalPayable' in data
+          )
+        )
+        && data.status in ['active_escrow', 'completed']
+        && data.escrowStatus in ['held_by_usebuddy', 'released_to_owner']
+        && data.startDate is string && data.startDate.size() >= 8 && data.startDate.size() <= 30
+        && data.endDate is string && data.endDate.size() >= 8 && data.endDate.size() <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('returnedAt' in data) || data.returnedAt is timestamp);
+    }
+
+    function isValidIssueType(issueType) {
+      return issueType in [
+        'Payment/Escrow',
+        'Item Condition',
+        'Tutor/Service Delay',
+        'Account Help'
+      ];
+    }
+
+    function isValidSupportTicket(data, ticketId) {
+      return data.keys().hasAll([
+          'id', 'ticketCode', 'userId', 'name', 'contactInfo',
+          'rentalId', 'issueType', 'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ticketCode', 'userId', 'name', 'contactInfo',
+          'rentalId', 'issueType', 'message', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == ticketId
+        && data.ticketCode is string && data.ticketCode.size() >= 4 && data.ticketCode.size() <= 20
+        && isValidId(data.userId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.contactInfo is string && data.contactInfo.size() >= 5 && data.contactInfo.size() <= 120
+        && data.rentalId is string && data.rentalId.size() <= 128
+        && isValidIssueType(data.issueType)
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 1000
+        && data.status in ['Open', 'In Review', 'Resolved']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================
+    // Collection: /users/{userId} (Strict PII Isolation)
+    // =========================================================
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'city', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // =========================================================
+    // Collection: /listings/{listingId} (Public Catalog, Zero PII)
+    // =========================================================
+    match /listings/{listingId} {
+      allow get: if isValidId(listingId) && existing().isActive == true;
+
+      allow list: if existing().isActive == true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(listingId)
+        && isValidListing(incoming(), listingId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(listingId)
+        && isValidListing(incoming(), listingId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().isSample == existing().isSample
+        && incoming().isActive == existing().isActive
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'brand', 'category', 'description', 'specs',
+              'condition', 'city', 'originalPrice', 'dailyRate', 'rateUnit', 'imageKey',
+              'availability', 'updatedAt'
+            ]))
+          ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['availability', 'updatedAt'])
+            && incoming().availability in ['available', 'rented'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(listingId)
+        && existing().ownerId == request.auth.uid;
+
+      // Split Collection for Contact Phone & Full Address (Authenticated Access Only)
+      match /private/{docId} {
+        allow get: if isVerifiedUser() && isValidId(listingId) && docId == 'contact';
+        allow list: if false;
+
+        allow create, update: if isVerifiedUser()
+          && isValidId(listingId)
+          && docId == 'contact'
+          && isValidListingContact(incoming(), listingId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/listings/$(listingId))
+          && getAfter(/databases/$(database)/documents/listings/$(listingId)).data.ownerId == request.auth.uid;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(listingId)
+          && docId == 'contact'
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+
+    // =========================================================
+    // Collection: /rentals/{rentalId} (Escrow & Return Ledger)
+    // =========================================================
+    match /rentals/{rentalId} {
+      allow get: if isVerifiedUser()
+        && isValidId(rentalId)
+        && (existing().renterId == request.auth.uid || existing().ownerId == request.auth.uid);
+
+      allow list: if isVerifiedUser()
+        && (existing().renterId == request.auth.uid || existing().ownerId == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(rentalId)
+        && isValidRental(incoming(), rentalId)
+        && incoming().renterId == request.auth.uid
+        && incoming().status == 'active_escrow'
+        && incoming().escrowStatus == 'held_by_usebuddy'
+        && !('returnedAt' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/listings/$(incoming().listingId))
+        && get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.ownerId == incoming().ownerId
+        && get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.dailyRate == incoming().dailyRate
+        && get(/databases/$(database)/documents/listings/$(incoming().listingId)).data.availability == 'available';
+
+      allow update: if isVerifiedUser()
+        && isValidId(rentalId)
+        && existing().status == 'active_escrow'
+        && isValidRental(incoming(), rentalId)
+        && (existing().renterId == request.auth.uid || existing().ownerId == request.auth.uid)
+        && incoming().id == existing().id
+        && incoming().listingId == existing().listingId
+        && incoming().ownerId == existing().ownerId
+        && incoming().renterId == existing().renterId
+        && incoming().days == existing().days
+        && incoming().dailyRate == existing().dailyRate
+        && incoming().totalAmount == existing().totalAmount
+        && incoming().commissionAmount == existing().commissionAmount
+        && incoming().ownerPayoutAmount == existing().ownerPayoutAmount
+        && incoming().paymentMode == existing().paymentMode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'escrowStatus', 'returnedAt', 'updatedAt'])
+        && incoming().status == 'completed'
+        && incoming().escrowStatus == 'released_to_owner'
+        && incoming().returnedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // =========================================================
+    // Collection: /supportTickets/{ticketId} (Help Desk Tickets)
+    // =========================================================
+    match /supportTickets/{ticketId} {
+      allow get: if isVerifiedUser()
+        && isValidId(ticketId)
+        && existing().userId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().userId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(ticketId)
+        && isValidSupportTicket(incoming(), ticketId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

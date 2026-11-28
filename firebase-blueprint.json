@@ -1,0 +1,474 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated to the authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "MarketplaceListing": {
+      "title": "MarketplaceListing",
+      "description": "Public rental listing for everyday items, electronics, furniture, tools, and tutors.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 110
+        },
+        "brand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Cameras & Audio",
+            "Laptops & Electronics",
+            "Furniture & Beds",
+            "Tools & Equipment",
+            "Teachers & Tutors",
+            "Home & Lifestyle"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "specs": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["Like New", "Well Maintained", "Industrial Grade", "Verified Instructor"]
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "originalPrice": {
+          "type": "number"
+        },
+        "dailyRate": {
+          "type": "number"
+        },
+        "rateUnit": {
+          "type": "string",
+          "enum": ["day", "session"]
+        },
+        "imageKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "availability": {
+          "type": "string",
+          "enum": ["available", "rented"]
+        },
+        "isSample": {
+          "type": "boolean"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "brand",
+        "category",
+        "description",
+        "specs",
+        "condition",
+        "city",
+        "originalPrice",
+        "dailyRate",
+        "rateUnit",
+        "imageKey",
+        "ownerId",
+        "ownerName",
+        "availability",
+        "isSample",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ListingContact": {
+      "title": "ListingContact",
+      "description": "Isolated owner phone and pickup/service address for verified signed-in renters.",
+      "type": "object",
+      "properties": {
+        "listingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerPhone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 25
+        },
+        "fullAddress": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 260
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["listingId", "ownerId", "ownerPhone", "fullAddress", "updatedAt"]
+    },
+    "RentalRecord": {
+      "title": "RentalRecord",
+      "description": "Rental booking and simulated UseBuddy 10% commission escrow receipt with contact and pickup address.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "listingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemTitle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 110
+        },
+        "itemCategory": {
+          "type": "string",
+          "enum": [
+            "Cameras & Audio",
+            "Laptops & Electronics",
+            "Furniture & Beds",
+            "Tools & Equipment",
+            "Teachers & Tutors",
+            "Home & Lifestyle"
+          ]
+        },
+        "itemImageKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ownerPhone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 25
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "fullAddress": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 260
+        },
+        "renterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "renterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "days": {
+          "type": "number"
+        },
+        "dailyRate": {
+          "type": "number"
+        },
+        "rateUnit": {
+          "type": "string",
+          "enum": ["day", "session"]
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "commissionAmount": {
+          "type": "number"
+        },
+        "ownerPayoutAmount": {
+          "type": "number"
+        },
+        "paymentMode": {
+          "type": "string",
+          "enum": ["SIMULATED_ESCROW"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["FULL_UPFRONT", "EASY_EMI"]
+        },
+        "emiBank": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 50
+        },
+        "emiTenureMonths": {
+          "type": "number"
+        },
+        "emiMonthlyAmount": {
+          "type": "number"
+        },
+        "emiTotalInterest": {
+          "type": "number"
+        },
+        "emiTotalPayable": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active_escrow", "completed"]
+        },
+        "escrowStatus": {
+          "type": "string",
+          "enum": ["held_by_usebuddy", "released_to_owner"]
+        },
+        "startDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 30
+        },
+        "endDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 30
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "returnedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "listingId",
+        "itemTitle",
+        "itemCategory",
+        "itemImageKey",
+        "ownerId",
+        "ownerName",
+        "ownerPhone",
+        "city",
+        "fullAddress",
+        "renterId",
+        "renterName",
+        "days",
+        "dailyRate",
+        "rateUnit",
+        "totalAmount",
+        "commissionAmount",
+        "ownerPayoutAmount",
+        "paymentMode",
+        "status",
+        "escrowStatus",
+        "startDate",
+        "endDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Help Desk support ticket submitted by a renter or owner, isolated strictly to the submitting user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "contactInfo": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "rentalId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "issueType": {
+          "type": "string",
+          "enum": [
+            "Payment/Escrow",
+            "Item Condition",
+            "Tutor/Service Delay",
+            "Account Help"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Open", "In Review", "Resolved"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ticketCode",
+        "userId",
+        "name",
+        "contactInfo",
+        "rentalId",
+        "issueType",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account documents containing email PII, accessible strictly by the owning user."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/MarketplaceListing" },
+      "description": "Public rental marketplace listings across cameras, electronics, furniture, tools, tutors, and lifestyle."
+    },
+    "/listings/{listingId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/ListingContact" },
+      "description": "Isolated owner phone and full pickup/service address accessible only to verified signed-in users."
+    },
+    "/rentals/{rentalId}": {
+      "schema": { "$ref": "#/entities/RentalRecord" },
+      "description": "Rental bookings, owner contact/address receipt, and simulated 10% escrow records accessible only to renter or owner."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Help Desk support tickets accessible strictly to the submitting user."
+    }
+  }
+}
